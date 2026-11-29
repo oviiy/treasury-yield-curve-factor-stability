@@ -359,7 +359,8 @@ def main():
     se = sub.add_parser("serial-empirical", help="Sieve-AR GLS-J on the committed Treasury CMT panel")
     se.add_argument("--bootstrap", type=int, default=999)
     se.add_argument("--pmax", type=int, default=6)
-    se.add_argument("--method", choices=["sieve", "bt"], default="sieve", help="sieve-AR GLS-J or BT-GLS J")
+    se.add_argument("--method", choices=["sieve", "bt", "bt_wk13"], default="sieve",
+                    help="sieve-AR GLS-J, BT-GLS J (wk14 final) or the wk13 exploratory BT run")
     for q in (b, d):
         q.add_argument("--dataset", choices=["jkv", "treasury_cmt"], default="jkv")
         q.add_argument("--T", type=int, default=480)
