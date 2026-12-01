@@ -8,12 +8,13 @@ Research repository for a study of whether fixed factor loadings describe the U.
 
 | Item | Content |
 | --- | --- |
-| [Research notebook](notebook/research_notebook.ipynb) | **Main working record.** Every step from the week-9 benchmark to the new test, with figures, tables and conclusions, in order. Reads committed results and runs short live examples. |
-| [Main slides: full storyline](slides/Research_Update_Full_Storyline.pptx) | 24 slides: question, benchmark, why persistence breaks the test, the repairs tried, the new test, size/power, real data, open questions. |
-| [Weekly quick take, 25 Nov 2026](slides/Weekly_Quick_Take_2026-11-25.pptx) | The current seven-page weekly update. |
+| [Research notebook](notebook/research_notebook.ipynb) | **Main working record.** Every step from the week-9 benchmark to the final BT-GLS J test (Section 13, weeks 13–14), with figures, tables and conclusions, in order. Reads committed results and runs short live examples. |
+| [Main slides: full storyline](slides/Research_Update_Full_Storyline.pptx) | 32 slides: question, benchmark, why persistence breaks the test, the repairs tried, sieve-AR GLS-J, the final BT-GLS J (BT check, bootstrap fix, size/power, N = 8, theory, real data), open questions. |
+| [Weekly report, 1 Dec 2026](slides/Weekly_Report_2026-12-01.pptx) | The current 11-page mentor report (weeks 13–14). |
+| [Weekly quick take, 25 Nov 2026](slides/Weekly_Quick_Take_2026-11-25.pptx) | The previous seven-page weekly update, kept as a record. |
 | [Paper PDF](paper/working_draft.pdf) · [LaTeX](paper/working_draft.tex) | Full research argument; Section 7 is the serial-correlation-robust test. Explicitly marked as an AI-written draft. |
 | [Key findings](results/key_findings.md) · [week-9 tables](results/final_tables.md) · [serial-correlation tables](results/serial_robust_tables.md) | Results in prose and frozen tables. |
-| [Figure guide](figures/README.md) | Eleven figures, their data sources, and how to read them. |
+| [Figure guide](figures/README.md) | Fourteen figures, their data sources, and how to read them. |
 | [Data](data/README.md) · [calibration](calibration/) | Public H.15 monthly yields, a labeled synthetic panel, and fitted calibration parameters. |
 | [Reference](references/README.md) | Su and Wang (2017) and the literature used by the new test. |
 | [Week 9 handover slides](slides/Week_9_handover.pptx) | The original 24-slide week-9 deck, kept for the record. |
@@ -26,7 +27,7 @@ Research repository for a study of whether fixed factor loadings describe the U.
 | [`simulation.py`](code/simulation.py) | Calibrated three-factor null and three-to-four-factor DGPs, fixed seed blocks, full-sample experiment runner, size/power/dating metrics. |
 | [`dating.py`](code/dating.py) | Sequential scan, rolling windows, split methods, and two experimental AR(1) bootstraps. |
 | [`serial_robust.py`](code/serial_robust.py) | **New.** Sieve-AR GLS-J test and, since week 13, the **BT-GLS J** test (`bt_gls_j_test`: Breitung–Tenhofen GLS factors and a centred, standardised Su–Wang statistic; `--method bt` in `run.py`; week-14 defaults are the final method). Sieve-AR GLS-J test (AIC-chosen AR filter, kernel-local vs full-sample loadings on filtered data, wild sieve bootstrap), the 33 serial-error DGP scenarios, a resumable Monte Carlo runner, and the Treasury empirical samples. |
-| [`run.py`](code/run.py) | Command line entry point: benchmarks, synthetic panel, all eleven figures, and the new serial-error benchmark and empirical commands. |
+| [`run.py`](code/run.py) | Command line entry point: benchmarks, synthetic panel, all fourteen figures, and the new serial-error benchmark and empirical commands. |
 
 `serial_robust.py` is a consolidation of the exploratory serial-correlation code. On 40 simulated panels (two calibrations, ten scenarios) it reproduces the exploratory code exactly: identical bootstrap p-values, 5% decisions, numbers of bootstrap draws and AR orders ([check](results/serial/port_equivalence.csv)). The week-9 refactor was checked the same way against the old weekly scripts.
 

@@ -1,9 +1,10 @@
-"""Build the two current decks from committed figures and result tables.
+"""Build the current decks from committed figures and result tables.
 
     python slides/build_slides.py
 
 Writes slides/Research_Update_Full_Storyline.pptx (main deck) and
-slides/Weekly_Quick_Take_2026-11-25.pptx (seven-page weekly update).
+slides/Weekly_Quick_Take_2026-11-25.pptx (seven-page weekly update, kept as a record) and
+slides/Weekly_Report_2026-12-01.pptx (weeks 13–14 report).
 Numbers are typed from results/final_tables.md and results/serial/*.csv;
 each slide's notes name its source file.
 """
@@ -334,8 +335,120 @@ def slide_next(d, page_question=True):
 
 
 # ====================================================================== main deck
+# ====================================================================== weeks 13–14: BT-GLS J (shared by the main and weekly decks)
+SRC14 = "Full write-up (Chinese): time-varying-treasury-factors/wk14/BT_GLS_SUWANG_FINAL_ZH.md. "
+
+
+def slide_bt_check(d):
+    s = d.new("Weeks 13–14 · Breitung–Tenhofen check", "BT equations checked against the working paper",
+              SRC14 + "Section 2. Source used: Breitung and Tenhofen, 'GLS estimation of dynamic factor models', Bonn working paper (c. 2008); "
+              "Breitung–Eickmeier Bundesbank DP 05/2009 confirms the loading step. JASA 2011 full text not accessible.")
+    d.image(s, ASSET / "eq_BTload.png", LM, 1.62, h=.4)
+    d.image(s, ASSET / "eq_BTfac.png", LM + 6.3, 1.5, h=.62)
+    d.card(s, LM, 2.3, 3.86, 3.15, label="Loading step", size=13.5, body=[
+        "Quasi-differenced OLS on PC factors (BT eq. 14).",
+        "Matches our sieve-AR step exactly."])
+    d.card(s, LM + 4.07, 2.3, 3.86, 3.15, label="Factor step", size=13.5, body=[
+        "BT eq. 18/21: cross-section WLS with weight 1/ω̂ᵢ², ω̂ᵢ² = total residual variance; serial correlation ignored.",
+        "Week 13 used innovation variances and removed the AR part: a variant, not BT."])
+    d.card(s, LM + 8.14, 2.3, 3.86, 3.15, label="What we did", fill=PALE, size=13.5, body=[
+        "Final method uses BT eq. 18/21 (bt_wp).",
+        "Week-13 variant and full two-way GLS kept as checks: bt_wp ≈ bt_ar within MC error; full GLS kills Treasury power (0% vs 52%)."])
+    d.take(s, "Still open: the JASA version is unverified; results do not depend on it, since both factor steps give the same size and power.", 5.7)
+
+
+def slide_bt_method(d):
+    s = d.new("Final method", "BT-GLS J: a centred GLS version of Su–Wang",
+              SRC14 + "Section 3. Code: code/serial_robust.py::bt_gls_j_test (default = final method). Bandwidth h = 2 × Su–Wang rule; "
+              "AR order by pooled AIC, p ≤ 6; B = 199 (simulation) / 499 (data).")
+    d.image(s, ASSET / "eq_JBT.png", LM, 1.55, h=1.2)
+    steps = [("1 · BT two-step GLS", "Standardise each maturity; PC start; AR(p) per maturity; quasi-differenced loadings; WLS factors (1/ω̂ᵢ²)."),
+             ("2 · Statistic", "Local-minus-fixed fit is linear in GLS residuals. Dropping the diagonal centres it (Su–Wang’s B̂); the denominator is the plug-in variance (Su–Wang’s V̂)."),
+             ("3 · Wild sieve bootstrap", "Rademacher signs shared across maturities; AR recursion; the bootstrap sample is demeaned and standardised like the data, then steps 1–2 are redone.")]
+    for k, (a, b) in enumerate(steps):
+        d.card(s, LM + k * 4.07, 2.95, 3.86, 2.5, label=a, size=13, body=b)
+    d.take(s, "Robust to cross-maturity correlation and time-varying innovation variance by construction; one-sided, reject for large J.", 5.7)
+
+
+def slide_bt_bootfix(d):
+    s = d.new("Diagnosis", "Week-13 power loss was a bootstrap bug",
+              SRC14 + "Section 4.1; wk14/results/diag_quantiles.csv (JKV, 24–40 reps per row, B = 99, no early stopping).")
+    d.table(s, [["Case (JKV)", "Bootstrap", "Mean J (data)", "Mean J*", "95% of J*", "Reject %"],
+                ["No change, AR(0.3)", "Week 13", "−0.48", "RED:+0.27", "1.96", "0"],
+                ["Shift + vol ×1.5", "Week 13", "1.92", "RED:+0.31", "2.07", "30"],
+                ["No change, AR(0.3)", "Fixed", "−0.31", "−0.47", "1.01", "8"],
+                ["Shift + vol ×1.5", "Fixed", "1.95", "−0.53", "0.98", "67"]],
+            LM, 1.55, 7.4, [2.0, 1.1, 1.15, 1.0, 1.05, 1.1], size=12.5, row_h=.5)
+    d.card(s, LM + 7.6, 1.55, 4.4, 3.9, label="Why", size=13, body=[
+        "Real data are demeaned and standardised; week-12/13 bootstrap samples were not.",
+        "A persistent e* has a non-zero sample mean; the fixed fit has no intercept, so J* gains an O(√(Nh)) positive term: about +0.75 SD.",
+        "Every earlier bootstrap test was therefore conservative (size 0.4–3%)."])
+    d.take(s, "Fix: repeat the full preprocessing in each bootstrap draw. JKV shift + volatility power: 38% (wk13) → 69%.", 5.7)
+
+
+def slide_bt_size(d):
+    s = d.new("Size", "Size after the fix: 18 of 28 null cells within 2–7.5%",
+              "figures/12_bt_size.png; results/serial/bt_gls_wk14_rejections.csv. 200 panels per final cell, T = 240, B = 199. "
+              "Worst-case nominal-1% size: 3.5% JKV, 5.5% Treasury.")
+    d.image(s, FIG / "12_bt_size.png", LM, 1.4, w=8.3)
+    d.card(s, LM + 8.5, 1.45, 3.5, 4.0, label="Reading", size=12.5, body=[
+        "Fixed: JKV uneven volatility change 14–15% → 5–8.5%.",
+        "Still high: ARMA(1,1) 14.5 / 8.5, measurement noise 16.5 / 11, JKV rank-4 IID 13.5, Treasury uneven volatility 14.5–15.5.",
+        "Older tests looked better only because their bootstrap was conservative."])
+    d.take(s, "Rule for the data: p < 0.01 is a robust rejection; 0.01–0.05 is only suggestive.", 5.7)
+
+
+def slide_bt_power(d):
+    s = d.new("Power", "Power rises 10–30 points at every strength",
+              "figures/13_bt_power.png; size-adjusted power in results/serial/bt_gls_wk14_size_adjusted_power.csv (same seeds, null = matching no-change design).")
+    d.image(s, FIG / "13_bt_power.png", LM, 1.4, w=CW)
+    d.take(s, "Most of the raw gain is calibration: size-adjusted power is close to week 13 (JKV half-strength 36% vs 36%).", 5.95, h=.6)
+
+
+def slide_bt_loo(d):
+    s = d.new("Treasury, N = 8", "Leave-one-out factors fix the N = 8 volatility case",
+              SRC14 + "Sections 4.2 and 5.3; wk14/results/loo_summary.csv (100 panels per cell).")
+    d.table(s, [["Treasury8 design (% rejected at 5%)", "Final", "Leave-one-out"],
+                ["No change, AR(0.6)", "4.0", "1.0"],
+                ["Uneven volatility (×1 → ×2), AR(0.3)", "RED:14.5", "0.0"],
+                ["Uneven volatility, AR(0.6)", "RED:15.5", "0.0"],
+                ["Loading shift 0.5, AR(0.6)", "63.0", "43.0"],
+                ["Loading shift 0.75, AR(0.6)", "85.5", "69.0"],
+                ["Shift + volatility ×1.5", "93.0", "78.0"]], LM, 1.55, 7.2, [4.4, 1.4, 1.4], size=13, row_h=.48)
+    d.card(s, LM + 7.4, 1.55, 4.6, 3.9, label="Why it works", size=13, body=[
+        "F̂ₜ contains maturity i’s own noise with weight about 1/N. If that maturity’s variance changes over time, the term does not cancel between local and fixed fits.",
+        "Using F̂⁽⁻ⁱ⁾ (factors estimated without maturity i) removes it, at a cost of 15–20 points of power."])
+    d.take(s, "Main method for N = 17; for N = 8 we report the leave-one-out version as the robustness check.", 5.7)
+
+
+def slide_bt_theory(d):
+    s = d.new("Theory sketch", "Why N(0,1) needs Nh → ∞, and why we bootstrap",
+              SRC14 + "Section 5 (proposition and proof sketch; two steps missing).")
+    d.card(s, LM, 1.5, 5.9, 3.95, label="Argument", size=13, body=[
+        "Infeasible statistic: numerator is a degenerate U-statistic, a martingale-difference sum; martingale CLT as in Su–Wang (de Jong 1987).",
+        "Feasible: three error terms. AR coefficients need N/(T²h) → 0; factor estimation error (incl. own-noise term) is 1/√(Nh) relative to the SD.",
+        "Missing: conditional-variance step for quasi-differenced W, and a uniform bound on F̂ − HF under kernel sums."])
+    d.card(s, LM + 6.1, 1.5, 5.9, 3.95, label="Implications", fill=PALE, size=13, body=[
+        "Our panels have Nh ≈ 3–6, so N(0,1) over-rejects (10–19% in hard cells).",
+        "The wild bootstrap redoes the factor step, so it copies these terms at fixed N; its consistency is supported by simulation only.",
+        "The preprocessing bug is the same order, √(Nh): the theory predicts the 0.75 SD shift."])
+    d.take(s, "We would write this as a proposition with proof sketch, not a theorem, until the two steps are closed.", 5.7)
+
+
+def slide_bt_empirical(d):
+    s = d.new("Real data · final", "Cross-regime rejection, none within 1990–2009",
+              "figures/14_bt_empirical.png; results/serial/empirical_bt_wk14.csv (B = 499, standardised data, h = 2h0). "
+              "Leave-one-out Treasury: time-varying-treasury-factors/wk14/results/empirical14.md Table G. Not pre-registered.")
+    d.image(s, FIG / "14_bt_empirical.png", LM, 1.4, w=8.1)
+    d.card(s, LM + 8.3, 1.45, 3.7, 4.0, label="Reading", size=12.5, body=[
+        "p < 0.01 for r = 3 in 1970–2009, 1982–2007 and 2010–2026, for every lag rule and panel.",
+        "1990–2009: JKV p = 0.13; Treasury 0.032 (leave-one-out 0.056). No robust evidence.",
+        "Week 13’s ‘1970–2009 not rejected’ came from the bootstrap bug: withdrawn."])
+    d.take(s, "Loading instability is a cross-regime fact; within the Great Moderation the data do not reject three stable factors.", 5.7)
+
+
 def main_deck():
-    d = Deck(24)
+    d = Deck(32)
     # 1 title
     s = d.new("", "", "Main storyline deck. Sources: figures/ and results/; reproducible with python code/run.py figures and the notebook.")
     d.box(s, 0, 0, W, H, NAVY, 0)
@@ -343,22 +456,22 @@ def main_deck():
     d.text(s, "Are Treasury yield loadings time-varying?", LM, 2.1, CW, .8, 34, PAPER, bold=True, font=SERIF)
     d.text(s, "From the Su–Wang benchmark to a test that stays valid with persistent errors", LM, 3.05, CW, .6, 20, "D8DEE8", font=SERIF, italic=True)
     d.text(s, ["Benchmark under independent errors  →  why yields break it  →  bandwidth, AR bootstraps, identification",
-               "→  Su–Wang audit  →  sieve-AR GLS-J  →  size, power, first real-data read  →  open questions"], LM, 4.3, CW, 1.0, 15, "D8DEE8")
-    d.text(s, "Working draft, November 2026. All numbers are simulation or exploratory results unless stated.", LM, 6.3, CW, .4, 12, "AEB8C8")
+               "→  Su–Wang audit  →  sieve-AR GLS-J  →  BT-GLS J (final)  →  size, power, theory, real data  →  open questions"], LM, 4.3, CW, 1.0, 15, "D8DEE8")
+    d.text(s, "Working draft, updated 1 December 2026 (weeks 13–14). All numbers are simulation or exploratory results unless stated.", LM, 6.3, CW, .4, 12, "AEB8C8")
 
     # 2 answer first
     s = d.new("Summary", "The answer so far, in four lines",
-              "Each line is backed by a later slide: benchmark (6–8), the problem (10–14), the new test (16–20), real data (21).")
+              "Each line is backed by a later slide: benchmark (6–8), the problem (10–14), sieve-AR GLS-J (16–21), final BT-GLS J (22–29).")
     rows = [("1", "Under independent errors the Su–Wang test works on yields:", "5% size 3.8%, power 100% for a strong fourth factor."),
             ("2", "Yield residuals are persistent (lag-1 ≈ 0.6–0.7), and then it fails:", "AR(0.3) noise with no change is rejected 62–95% of the time, in Su–Wang’s own DGP too."),
-            ("3", "Sieve-AR GLS-J keeps the Su–Wang null and comparison, and repairs size:", "0.8–7.6% in 27 of 32 null cells, with more power than an AR bootstrap."),
-            ("4", "First real-data read (exploratory):", "constant three-factor loadings rejected in 1990–2009; four-factor not rejected.")]
+            ("3", "Final test, BT-GLS J (Breitung–Tenhofen GLS + centred Su–Wang statistic + corrected bootstrap):", "size 2–7.5% in 18 of 28 null cells; power up 10–30 points."),
+            ("4", "Real data:", "three stable factors robustly rejected (p < 0.01) across the Volcker years and after 2010; not robustly within 1990–2009.")]
     for k, (n, a, b) in enumerate(rows):
         y = 1.6 + k * 1.0
         d.box(s, LM, y, .55, .55, TEAL, .5)
         d.text(s, n, LM, y, .55, .55, 18, PAPER, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         d.text(s, [a, b], LM + .8, y - .03, CW - .8, .9, 15.5, INK)
-    d.take(s, "Open: if noise volatility changes unevenly across maturities, size rises to 8–15%. Can we assume it is stable within a test window?", 5.7)
+    d.take(s, "Open: size 8.5–16.5% under ARMA or measurement-error noise, and two proof steps of the theory.", 5.7)
 
     slide_setting(d)
     slide_literature(d)
@@ -519,10 +632,10 @@ def main_deck():
         "Uneven volatility change rotates the PCA factor space, which the statistic reads as a loading change.",
         "Real 1990–2009 residual SD ratio (2nd / 1st half): 1.03–1.92 JKV, 1.05–1.48 Treasury, the same order as the simulated case.",
         "So r = 3 rejections cannot be attributed to loadings alone."])
-    d.take(s, "We state stable relative noise volatility within a window as an assumption, and report the SD ratios with every test.", 5.7)
+    d.take(s, "Week 14 update: the corrected bootstrap fixes this for N = 17; leave-one-out factors fix it for N = 8 (slides 25 and 27).", 5.7)
 
     # 21 empirical
-    s = d.new("Real data", "Three factors rejected, four not, in 1990–2009",
+    s = d.new("Real data · first read (week 12)", "First read: r = 3 rejected, r = 4 not, in 1990–2009",
               "figures/11_empirical_pvalues.png; JKV: results/serial/empirical_frozen_pmax6.csv / pmax12.csv (licensed panel). Treasury: "
               "results/serial/empirical_treasury8_public.csv (committed H.15 file through Aug 2026; the exploratory run also had a partial Sep 2026 row). "
               "B = 999, AIC order, h = 2h0. Not pre-registered.")
@@ -531,15 +644,24 @@ def main_deck():
         "1990–2009: r = 3 rejected (0.026 JKV, 0.005 Treasury); r = 4 not (0.196, 0.350). Part of the three-factor “loading change” may be a missing fourth factor (Duffee 2011).",
         "1970–89 is sensitive to the AR order cap (p ≈ 0.05 at pmax = 12).",
         "2010–2026 rejects at both ranks but sits on the zero lower bound: the open-limit case, not interpreted."])
-    d.take(s, "Exploratory: the formal run comes after locking samples, rank order, AR rule, h and B.", 5.7)
+    d.take(s, "Superseded by slide 29: with the corrected bootstrap, 1990–2009 is no longer a robust rejection.", 5.7)
+
+    slide_bt_check(d)  # 22
+    slide_bt_method(d)  # 23
+    slide_bt_bootfix(d)  # 24
+    slide_bt_size(d)  # 25
+    slide_bt_power(d)  # 26
+    slide_bt_loo(d)  # 27
+    slide_bt_theory(d)  # 28
+    slide_bt_empirical(d)  # 29
 
     # 22 contributions
     s = d.new("Contribution", "What is new in this work",
               "Comparisons: results/serial/*.csv; earlier candidates: AR bootstraps (slide 12), bandwidth (13), shape test (14).")
-    items = [("1", "A Su–Wang-type test that holds size with persistent errors", "Same null and local-vs-fixed comparison; AR filter with a data-chosen order and a sieve bootstrap."),
-             ("2", "Robust to two kinds of error-covariance change", "Proportional volatility change and cross-maturity correlation change: size 2.0–4.8%, where the shape test fails."),
-             ("3", "A quantified identification boundary", "Uneven volatility change gives 8–15% size: a concrete version of the factor-vs-error equivalence."),
-             ("4", "Two informative negative results", "Dependent wild bootstrap on the original J (size 12–50%); quasi-differenced original J (no power on yields)."),
+    items = [("1", "BT-GLS J: a Su–Wang-type test that holds size with persistent errors", "Same null and local-vs-fixed comparison; BT GLS, centred and standardised statistic, bootstrap that repeats preprocessing."),
+             ("2", "Robust to error-covariance change", "Cross-maturity correlation, proportional and (for N = 17) uneven volatility change: size 3.5–8.5%; leave-one-out factors for N = 8."),
+             ("3", "A theory sketch that explains the small-sample behaviour", "J → N(0,1) needs Nh → ∞; our Nh ≈ 3–6 explains why N(0,1) over-rejects."),
+             ("4", "Informative negative results", "Dependent wild bootstrap on original J (size 12–50%); two-way GLS factors (no power at N = 8)."),
              ("5", "Implementation audit of Su–Wang", "MATLAB equivalence, sign-convention dependence of B̂ and V̂, failure in the paper’s own DGP.")]
     for k, (n, a, b) in enumerate(items):
         y = 1.5 + k * .82
@@ -548,19 +670,20 @@ def main_deck():
         d.text(s, [f"**{a}**", b], LM + .75, y - .04, CW - .75, .8, 14, INK)
 
     # 23 limits & next
-    s = d.new("Limits and plan", "What we cannot claim yet, and the next three steps",
-              "Limits are listed in results/key_findings.md and notebook/research_notebook.ipynb, Section 13.")
+    s = d.new("Limits and plan", "What we cannot claim yet, and the next four steps",
+              "Limits are listed in notebook/research_notebook.ipynb, Section 15, and wk14/BT_GLS_SUWANG_FINAL_ZH.md Section 8.")
     d.card(s, LM, 1.5, 5.9, 3.95, label="Not yet", size=13.5, body=[
-        "No asymptotic theory: bootstrap validity with fixed N, PCA factors and T → ∞ is open.",
-        "Uneven volatility change: size 8–15%.",
-        "Weak loading change (0.25 scale): power 6–8%.",
-        "JKV r = 4 with IID errors: size 10.4%.",
+        "Theory: two proof steps missing; bootstrap consistency only by simulation.",
+        "Size 8.5–16.5% under ARMA or measurement-error noise; JKV r = 4 IID 13.5%.",
+        "Treasury (N = 8) uneven volatility 15% unless leave-one-out is used.",
+        "JASA version of Breitung–Tenhofen not yet checked.",
         "Empirical results not pre-registered."])
     d.card(s, LM + 6.1, 1.5, 5.9, 3.95, label="Next", fill=PALE, size=13.5, body=[
-        "1. Lock the specification: samples (1990–2009 main), r = 3 then 4, AIC order rule, h = 2h₀, B = 999; run once.",
-        "2. Date the break: the statistic is a sum over t, so its time profile with a bootstrap band locates where the gap builds up.",
-        "3. Theory draft: sieve-bootstrap consistency for the GLS statistic (Kreiss 1992; Bühlmann 1997; Breitung–Tenhofen 2011)."])
-    d.take(s, "Question for you: can we assume maturity-specific noise volatility is stable within each test window, or split windows at known regime changes?", 5.7, h=.75)
+        "1. Check the JASA version of BT §2–3 through the library.",
+        "2. Close the two proof steps; write the proposition into the paper draft.",
+        "3. Compare with Mikkelsen–Hillebrand–Urga (2019) on the same designs.",
+        "4. Date the cross-regime breaks with the time profile of the statistic."])
+    d.take(s, "Question for you: is a proposition with proof sketch enough for the paper, or should we close the theory before writing?", 5.7, h=.75)
 
     # 24 reproducibility
     s = d.new("Appendix", "Where everything is",
@@ -568,10 +691,10 @@ def main_deck():
     d.table(s, [["Item", "Location"],
                 ["Main working record (figures, tables, conclusions)", "notebook/research_notebook.ipynb"],
                 ["Original Su–Wang test and week-9 benchmark", "code/sw_test.py, code/simulation.py, code/dating.py"],
-                ["New sieve-AR GLS-J test, serial-error DGPs, empirical", "code/serial_robust.py"],
-                ["Figures 01–11", "python code/run.py figures  →  figures/"],
+                ["Final BT-GLS J test (bt_gls_j_test), sieve-AR GLS-J, DGPs", "code/serial_robust.py"],
+                ["Figures 01–14", "python code/run.py figures  →  figures/"],
                 ["Frozen week-9 tables / new result tables", "results/final_tables.md  ·  results/serial/"],
-                ["Port check vs exploratory code (40 panels, identical decisions)", "results/serial/port_equivalence.csv"],
+                ["Week-14 tables (BT-GLS J size, power, empirics)", "results/serial_robust_tables.md Table T; results/serial/*wk14*.csv"],
                 ["Paper draft", "paper/working_draft.pdf"]], LM, 1.6, CW, [6.0, 6.0], size=13.5, row_h=.48)
     d.save(Path(__file__).resolve().parent / "Research_Update_Full_Storyline.pptx")
 
@@ -589,6 +712,53 @@ def weekly_deck():
     d.save(Path(__file__).resolve().parent / "Weekly_Quick_Take_2026-11-25.pptx")
 
 
+# ====================================================================== weekly mentor report, 1 December 2026 (weeks 13–14)
+def weekly_deck_1201():
+    d = Deck(11)
+    s = d.new("", "", "Weekly report for 1 December 2026, covering weeks 13–14. Full write-up (Chinese): time-varying-treasury-factors/wk14/BT_GLS_SUWANG_FINAL_ZH.md.")
+    d.box(s, 0, 0, W, H, NAVY, 0)
+    d.text(s, "WEEKLY REPORT · 1 DECEMBER 2026 · WEEKS 13–14", LM, 1.6, CW, .4, 13, "9FD8CF", bold=True)
+    d.text(s, "BT-GLS J: the final serial-correlation-robust Su–Wang test", LM, 2.1, CW, 1.4, 34, PAPER, bold=True, font=SERIF)
+    d.text(s, "Breitung–Tenhofen check  →  final method  →  bootstrap fix  →  size and power  →  N = 8  →  theory  →  real data", LM, 3.75, CW, .6, 16, "D8DEE8")
+    d.text(s, "All numbers are simulation results (200 panels per cell) or exploratory real-data results.", LM, 6.3, CW, .4, 12, "AEB8C8")
+
+    s = d.new("Summary", "Four things changed since 25 November",
+              "Details on the following slides; full write-up wk14/BT_GLS_SUWANG_FINAL_ZH.md Section 0.")
+    rows = [("1", "BT check:", "loading step matches; our week-13 factor step was a variant. Final method uses BT eq. 18/21."),
+            ("2", "Bootstrap bug found and fixed:", "bootstrap samples were not demeaned/standardised, making every earlier test conservative."),
+            ("3", "After the fix:", "size 2–7.5% in 18 of 28 null cells; power up 10–30 points; leave-one-out factors handle Treasury (N = 8)."),
+            ("4", "Real data:", "robust rejection (p < 0.01) across the Volcker years and after 2010; no robust evidence within 1990–2009.")]
+    for k, (n, a, b) in enumerate(rows):
+        y = 1.6 + k * 1.0
+        d.box(s, LM, y, .55, .55, TEAL, .5)
+        d.text(s, n, LM, y, .55, .55, 18, PAPER, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        d.text(s, [a, b], LM + .8, y - .03, CW - .8, .9, 15.5, INK)
+    d.take(s, "Withdrawn: week 13’s claim that 1970–2009 is no longer rejected (it came from the bootstrap bug).", 5.7)
+
+    slide_bt_check(d)
+    slide_bt_method(d)
+    slide_bt_bootfix(d)
+    slide_bt_size(d)
+    slide_bt_power(d)
+    slide_bt_loo(d)
+    slide_bt_theory(d)
+    slide_bt_empirical(d)
+
+    s = d.new("Next and questions", "Plan for next week, and two questions for you",
+              "Open items: wk14/BT_GLS_SUWANG_FINAL_ZH.md Section 8.")
+    d.card(s, LM, 1.5, 5.9, 3.95, label="Next", size=13.5, body=[
+        "1. Check the JASA version of Breitung–Tenhofen §2–3 (library access).",
+        "2. Close the two missing proof steps.",
+        "3. Compare with Mikkelsen–Hillebrand–Urga (2019) on the same designs.",
+        "4. Lock the empirical specification and run once with B = 999."])
+    d.card(s, LM + 6.1, 1.5, 5.9, 3.95, label="Questions", fill=PALE, size=13.5, body=[
+        "Is a proposition with proof sketch enough for the paper, or should the theory be closed first?",
+        "Size is still 8.5–16.5% under ARMA or measurement-error noise. Accept as a stated limit with the p < 0.01 rule, or try a longer sieve / pre-whitening?"])
+    d.take(s, "Everything is reproducible from code/serial_robust.py and the notebooks in both repositories.", 5.7)
+    d.save(Path(__file__).resolve().parent / "Weekly_Report_2026-12-01.pptx")
+
+
 if __name__ == "__main__":
     main_deck()
     weekly_deck()
+    weekly_deck_1201()
