@@ -10,7 +10,7 @@ Research repository for a study of whether fixed factor loadings describe the U.
 | --- | --- |
 | [Research notebook](notebook/research_notebook.ipynb) | **Main working record.** Every step from the week-9 benchmark to the final BT-GLS J test (Section 13, weeks 13–14), with figures, tables and conclusions, in order. Reads committed results and runs short live examples. |
 | [Main slides: full storyline](slides/Research_Update_Full_Storyline.pptx) | 30 slides in four parts: question and benchmark, why persistent errors break the test, the final BT-GLS J (size and power in separate tables), real data and open questions. |
-| [Weekly report, 1 Dec 2026](slides/Weekly_Report_2026-12-01.pptx) | The current 8-slide mentor report (weeks 13–14). |
+| [Weekly report, 1 Dec 2026](slides/Weekly_Report_2026-12-01.pptx) | The current 5-slide mentor report (weeks 13–14). |
 | [Weekly quick take, 25 Nov 2026](slides/Weekly_Quick_Take_2026-11-25.pptx) | The previous seven-page weekly update, kept as a record. |
 | [Paper PDF](paper/working_draft.pdf) · [LaTeX](paper/working_draft.tex) | Full research argument; Section 7 is the serial-correlation-robust test. Explicitly marked as an AI-written draft. |
 | [Key findings](results/key_findings.md) · [week-9 tables](results/final_tables.md) · [serial-correlation tables](results/serial_robust_tables.md) | Results in prose and frozen tables. |

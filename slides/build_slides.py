@@ -448,6 +448,35 @@ def slide_bt_adds(d, section="What Breitung–Tenhofen adds"):
     d.take(s, "Both steps matter: one removes the AR false alarms, the other the uneven-volatility ones.", 6.35)
 
 
+def slide_sizepower_combined(d, section="Size and power"):
+    s = d.new(section, "Size near 5% in most designs, and 10–30 points more power",
+              "After fixing the bootstrap (it now standardises each sample like the data). 200 simulated panels per cell, 5% level, %.",
+              source="results/serial/bt_gls_wk14_rejections.csv; T = 240, B = 199. Before = week-12 sieve-AR GLS-J with the old bootstrap. Tsy = Treasury.")
+    d.text(s, "SIZE · loadings constant (want ≈ 5)", LM, 1.95, 5.9, .35, 14, TEAL, bold=True)
+    d.table(s, [["Errors", "JKV", "Treasury"],
+                ["Independent", "5.0", "6.0"],
+                ["AR(0.6)", "3.0", "4.0"],
+                ["AR(0.9)", "6.5", "2.0"],
+                ["AR 0.2–0.7, by maturity", "6.0", "6.5"],
+                ["Volatility × 1.5, all maturities", "5.0", "7.0"],
+                ["Volatility rises unevenly", "5.0–8.5", "{red}14.5–15.5{/}"],
+                ["ARMA(1,1)", "{red}14.5{/}", "{red}8.5{/}"],
+                ["Persistent + measurement noise", "{red}16.5{/}", "{red}11.0{/}"]],
+            LM, 2.35, [3.5, 1.15, 1.25], size=15, row_h=.37)
+    x = LM + 6.25
+    d.text(s, "POWER · loadings shift mid-sample, AR(0.6) errors", x, 1.95, 5.6, .35, 14, TEAL, bold=True)
+    d.table(s, [["Shift strength", "JKV before", "JKV now", "Tsy before", "Tsy now"],
+                ["0.25", "6.5", "**19.5**", "8.3", "**18.0**"],
+                ["0.5", "20.8", "**41.0**", "44.4", "**63.0**"],
+                ["0.75", "43.9", "**69.0**", "70.1", "**85.5**"],
+                ["Full", "57.9", "**80.0**", "96.3", "**99.0**"],
+                ["Shift + vol. × 1.5", "48.4", "**69.0**", "83.2", "**93.0**"]],
+            x, 2.35, [1.75, .95, .95, .97, .96], size=15, row_h=.45, tint_cols=(2, 4))
+    d.text(s, "18 of 28 no-change designs within 2–7.5%. Red: still too high (mis-specified error dynamics; 8 Treasury maturities).",
+           LM, 5.75, CW, .4, 14, MUTED)
+    d.take(s, "Correct size in most designs and clearly higher power. On real data we count only p < 0.01 as robust.", 6.3)
+
+
 def slide_open(d, section="Next", questions=True):
     s = d.new(section, "What is still open" + (", and two questions for you" if questions else " and the next steps"),
               None, source=f"{WK14} Section 8.")
@@ -474,18 +503,15 @@ def weekly_deck():
                       "Following your suggestion: GLS for factor models with persistent errors", "", "")
     for k, (head, body) in enumerate([
             ("Breitung–Tenhofen helps, and we assessed it step by step.", "Its two steps remove two separate sources of false alarms."),
-            ("A bootstrap bug made our earlier tests too cautious; it is fixed.", "Size is now close to 5% in most designs and power is 10–30 points higher."),
+            ("Our earlier bootstraps were too cautious (samples not standardised); fixed.", "Size is now close to 5% in most designs and power is 10–30 points higher."),
             ("Real data: loadings shift across regimes, not within 1990–2009.", "Week 13’s claim that 1970–2009 is no longer rejected is withdrawn.")]):
         y = 4.55 + k * .78
         d.text(s, f"{k + 1}", LM, y, .4, .4, 20, "9FD8CF", bold=True)
         d.text(s, [f"**{head}**", body], LM + .45, y, CW - .45, .75, 16, "E2E8F0", para_space=1)
     slide_bt_steps(d)
     slide_bt_adds(d)
-    slide_bug(d)
-    slide_size(d)
-    slide_power(d)
+    slide_sizepower_combined(d)
     slide_empirics(d)
-    slide_open(d)
     d.save("Weekly_Report_2026-12-01.pptx")
 
 
