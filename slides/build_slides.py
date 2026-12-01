@@ -219,9 +219,11 @@ class Deck:
         self.text(s, kicker, LM, 1.7, CW, .4, 15, "9FD8CF", bold=True)
         self.text(s, title, LM, 2.2, CW, 1.5, 40, WHITE, bold=True, spacing=1.0)
         self.text(s, sub, LM, 3.75, CW, .9, 22, "D8DEE8")
-        self.rect(s, LM, 5.0, .07, .5, "9FD8CF")
-        self.text(s, line, LM + .25, 5.0, CW - .25, .5, 17, "D8DEE8", anchor=MSO_ANCHOR.MIDDLE)
-        self.text(s, date, LM, 6.6, CW, .4, 14, "AEB8C8")
+        if line:
+            self.rect(s, LM, 5.0, .07, .5, "9FD8CF")
+            self.text(s, line, LM + .25, 5.0, CW - .25, .5, 17, "D8DEE8", anchor=MSO_ANCHOR.MIDDLE)
+        if date:
+            self.text(s, date, LM, 6.6, CW, .4, 14, "AEB8C8")
         return s
 
     def divider(self, part, title, sub):
@@ -427,6 +429,25 @@ def slide_theory(d, section="Appendix"):
     d.take(s, "The same √(Nh) term explains the size of the bootstrap bug: a shift of about 0.75 standard deviations.", 6.2)
 
 
+def slide_bt_adds(d, section="What Breitung–Tenhofen adds"):
+    s = d.new(section, "Breitung–Tenhofen, assessed on its own: each step fixes one failure",
+              "Size on the same simulated panels with each Breitung–Tenhofen step switched off and on.",
+              source="results/serial/ar_bootstrap_study_summary.csv (paper_iid); bt_gls_wk14_rejections.csv (pca+std 100, bt_wp+std 200 panels).")
+    d.table(s, [["Size (%), no change in loadings", "JKV · without", "JKV · with BT", "Treasury · without", "Treasury · with BT"],
+                ["Loading step (quasi-differencing)", "", "", "", ""],
+                ["AR(0.6) errors", "{red}100{/}", "3.0", "{red}100{/}", "4.0"],
+                ["AR coefficient 0.2–0.7, differs by maturity", "{red}100{/}", "6.0", "{red}97{/}", "6.5"],
+                ["Factor step (weighted factors)", "", "", "", ""],
+                ["Volatility rises unevenly, AR(0.3)", "{red}26.0{/}", "8.5", "15.0", "14.5"],
+                ["Volatility rises unevenly, AR(0.6)", "{red}30.0{/}", "5.0", "15.0", "15.5"],
+                ["Volatility × 1.5 at all maturities", "8.0", "5.0", "10.0", "7.0"]],
+            LM, 1.95, [4.3, 1.85, 1.85, 1.9, 1.9], size=16, row_h=.43, tint_cols=(2, 4), groups=[(1, ""), (4, "")])
+    d.text(s, "Without the loading step = original Su–Wang test. Without the factor step = principal-component factors. "
+              "Power at equal size is similar or higher with BT (JKV half-strength shift 36% vs 32%, Treasury 61% vs 53%).",
+           LM, 5.5, CW, .7, 15, MUTED)
+    d.take(s, "Both steps matter: one removes the AR false alarms, the other the uneven-volatility ones.", 6.35)
+
+
 def slide_open(d, section="Next", questions=True):
     s = d.new(section, "What is still open" + (", and two questions for you" if questions else " and the next steps"),
               None, source=f"{WK14} Section 8.")
@@ -449,30 +470,22 @@ def slide_open(d, section="Next", questions=True):
 # ====================================================================== weekly mentor report
 def weekly_deck():
     d = Deck("weekly")
-    d.title_slide("WEEKLY REPORT · WEEKS 13–14", "A Breitung–Tenhofen version of the Su–Wang test",
-                  "Following your suggestion: GLS for factor models with persistent errors",
-                  "Result: correct size in most designs, 10–30 points more power, and a clear real-data pattern.",
-                  "1 December 2026")
-    s = d.new("Summary", "This week in three points", None,
-              notes="Each point is developed on the slide named in brackets.")
-    d.points(s, [("We rebuilt the test on Breitung–Tenhofen GLS (slide 4)",
-                  "Persistent errors are removed first; the Su–Wang comparison is kept."),
-                 ("We found and fixed a bootstrap bug (slides 5–7)",
-                  "All earlier bootstrap tests were too cautious. Now size is close to 5% in most designs and power is 10–30 points higher."),
-                 ("Real data: loadings shift across regimes (slide 8)",
-                  "Robust rejection over 1970–2009, 1982–2007 and after 2008; no robust evidence within 1990–2009.")],
-             LM, 1.75, CW, size=19, gap=.35)
-    d.take(s, "Week 13’s claim that 1970–2009 is no longer rejected came from the bug and is withdrawn.", 6.2)
-    slide_problem(d, "Where we were")
+    s = d.title_slide("WEEKLY REPORT · WEEKS 13–14 · 1 DECEMBER 2026", "A Breitung–Tenhofen version of the Su–Wang test",
+                      "Following your suggestion: GLS for factor models with persistent errors", "", "")
+    for k, (head, body) in enumerate([
+            ("Breitung–Tenhofen helps, and we assessed it step by step.", "Its two steps remove two separate sources of false alarms."),
+            ("A bootstrap bug made our earlier tests too cautious; it is fixed.", "Size is now close to 5% in most designs and power is 10–30 points higher."),
+            ("Real data: loadings shift across regimes, not within 1990–2009.", "Week 13’s claim that 1970–2009 is no longer rejected is withdrawn.")]):
+        y = 4.55 + k * .78
+        d.text(s, f"{k + 1}", LM, y, .4, .4, 20, "9FD8CF", bold=True)
+        d.text(s, [f"**{head}**", body], LM + .45, y, CW - .45, .75, 16, "E2E8F0", para_space=1)
     slide_bt_steps(d)
+    slide_bt_adds(d)
     slide_bug(d)
     slide_size(d)
     slide_power(d)
     slide_empirics(d)
     slide_open(d)
-    slide_bt_check(d)
-    slide_loo(d)
-    slide_theory(d)
     d.save("Weekly_Report_2026-12-01.pptx")
 
 
@@ -546,6 +559,7 @@ def main_deck():
 
     d.divider("3", "The final test", "BT-GLS J: Breitung–Tenhofen GLS plus a centred Su–Wang statistic.")
     slide_bt_steps(d, "3 · Method")
+    slide_bt_adds(d, "3 · Method")
     slide_bug(d, "3 · Method")
     slide_size(d, "3 · Size")
     slide_power(d, "3 · Power")
