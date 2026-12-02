@@ -37,11 +37,11 @@ def table(letter):
     return [[c.strip() for c in line.strip().strip("|").split("|")] for line in lines[2:]]
 
 
-def save(fig, name, caption, bottom=.045):
+def save(fig, name, caption, bottom=.045, top=1):
     out = ROOT / "figures"
     out.mkdir(exist_ok=True)
     fig.text(.02, .012, caption, fontsize=8, color=GREY)
-    fig.tight_layout(rect=(0, bottom, 1, 1))
+    fig.tight_layout(rect=(0, bottom, 1, top))
     fig.savefig(out / name, dpi=180)
     plt.close(fig)
     print(out / name)
@@ -301,6 +301,80 @@ def figure_empirical():
     save(fig, "11_empirical_pvalues.png", "JKV: frozen run on the licensed panel (not redistributed). Treasury: rerun on the committed H.15 file through August 2026. 2010–2026 sits in the open-limit case.", bottom=.07)
 
 
+# ---------------------------------------------------------------- week 13-14: BT-GLS J (figures 12-14)
+BT_NULLS = ["null_iid", "null_ar06", "null_ar09", "null_hetero", "null_ar2", "null_arma11", "null_meas", "null_cross_ar06",
+            "null_crosschg_ar06", "null_vol15_ar03", "null_volslope_ar03", "null_volslope_ar06", "null_r4_iid", "null_r4_ar06"]
+
+
+def bt_cells():
+    d = serial_csv("bt_gls_wk14_rejections.csv")
+    return {(r.dataset, r.scenario, r.method): r.rej for r in d.itertuples()}
+
+
+def figure_bt_size():
+    cell = bt_cells()
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.6), sharey=True)
+    y = np.arange(len(BT_NULLS))[::-1]
+    for ax, ds in zip(axes, ("JKV17", "Treasury8")):
+        ax.axvspan(2.0, 8.0, color="#e8eef5", lw=0, label="MC 95% band around 5% (200 panels)")
+        ax.axvline(5, color=GREY, ls="--", lw=1)
+        for m, lab, color, mk, off in [("wk12_sieveGLS", "Sieve-AR GLS-J (wk12)", "#b8c2d0", "s", .22),
+                                       ("wk13_btJ", "BT-GLS J, week-13 bootstrap", GOLD, "D", 0),
+                                       ("bt_wp+std", "BT-GLS J final (bootstrap repeats standardisation)", TEAL, "o", -.22)]:
+            ax.scatter([cell.get((ds, k, m), np.nan) for k in BT_NULLS], y + off, color=color, marker=mk, s=30, zorder=3, label=lab)
+        ax.set(xlim=(0, 18), xlabel="Rejection rate at 5% with constant loadings (%)", title=ds)
+        ax.set_yticks(y, [NULL_LABELS[k] for k in BT_NULLS])
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=8, loc="upper center", ncol=4, frameon=False)
+    save(fig, "12_bt_size.png", "Source: results/serial/bt_gls_wk14_rejections.csv. Final: 200 panels; wk12/wk13: 107-250 panels, same seeds. T = 240, B = 199.", bottom=.05, top=.93)
+
+
+def figure_bt_power():
+    cell = bt_cells()
+    sa = serial_csv("bt_gls_wk14_size_adjusted_power.csv")
+    alts = [("alt_load_ar06_s025", "0.25"), ("alt_load_ar06", "0.5"), ("alt_load_ar06_s075", "0.75"), ("alt_load_ar06_s1", "1.0"),
+            ("alt_load_vol_s1", "shift + vol ×1.5"), ("alt_fac_ar03", "4th factor, half")]
+    meths = [("wk12_sieveGLS", "Sieve-AR GLS-J (wk12)", "#b8c2d0"), ("wk13_btJ", "BT-GLS J, week 13", GOLD), ("bt_wp+std", "BT-GLS J final", TEAL)]
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6), sharey=True)
+    x = np.arange(len(alts))
+    for ax, ds in zip(axes, ("JKV17", "Treasury8")):
+        for j, (m, lab, color) in enumerate(meths):
+            v = [cell.get((ds, a, m), np.nan) for a, _ in alts]
+            xs = x + (j - 1) * .27
+            ax.bar(xs, v, .27, color=color, label=lab)
+            for xi, vi in zip(xs, v):
+                ax.text(xi, vi + 1.5, f"{vi:.0f}", ha="center", fontsize=7, color=GREY)
+        ax.set(xticks=x, ylim=(0, 108), title=f"{ds}: raw power at 5%")
+        ax.set_xticklabels([l for _, l in alts], fontsize=8.5)
+        ax.set_xlabel("Loading-shift strength, AR(0.6) noise (first four groups)")
+    axes[0].set_ylabel("Rejection rate (%)")
+    axes[0].legend(fontsize=8, loc="upper left")
+    save(fig, "13_bt_power.png", "Source: results/serial/bt_gls_wk14_rejections.csv (size-adjusted power in bt_gls_wk14_size_adjusted_power.csv). Gain is from calibration: size-adjusted power is close to week 13.", bottom=.06)
+
+
+def figure_bt_empirical():
+    e = serial_csv("empirical_bt_wk14.csv")
+    e = e[(e.method == "bt_wp") & (e.form == "std") & (e.hmult == 2)]
+    samples = ["JKV17 1970-1989", "JKV17 1980-1999", "JKV17 1985-2007", "JKV17 1990-2009", "JKV17 1970-2009",
+               "GSW17 1990-2009", "GSW17 1982-2007", "GSW17 2010-2026", "CMT8 1982-1999", "CMT8 1982-2007",
+               "Tsy8 1990-2007", "Tsy8 1990-2009", "Tsy8 1990-2026", "Tsy8 2010-2026"]
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.4), sharey=True)
+    y = np.arange(len(samples))[::-1]
+    for ax, r in zip(axes, (3, 4)):
+        ax.axvspan(0, .01, color="#f3dcd5", lw=0, label="robust rejection, p < 0.01")
+        ax.axvline(.05, color=CORAL, ls="--", lw=1, label="5%")
+        for lag, color, mk, off in [("aic6", NAVY, "o", .2), ("aic12", TEAL, "s", 0), ("bic12", GOLD, "^", -.2)]:
+            v = [float(e[(e["sample"] == s) & (e["rank"] == r) & (e.lag == lag)].p_boot.iloc[0]) for s in samples]
+            ax.scatter(np.maximum(v, .002), y + off, color=color, marker=mk, s=28, zorder=3,
+                       label={"aic6": "AIC, pmax 6 (main)", "aic12": "AIC, pmax 12", "bic12": "BIC, pmax 12"}[lag])
+        ax.set_xscale("log")
+        ax.set(xlim=(.0015, 1), xlabel="Bootstrap p-value (B = 499, log scale)", title=f"r = {r}")
+        ax.set_yticks(y, samples)
+    h, l = axes[1].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=8, loc="upper center", ncol=5, frameon=False)
+    save(fig, "14_bt_empirical.png", "Final BT-GLS J on standardised panels, h = 2h0. Source: results/serial/empirical_bt_wk14.csv. GSW17 is a smoothed curve (auxiliary). Tsy8 = CMT8 in 1990-2009.", bottom=.06, top=.93)
+
+
 def benchmark(args):
     model, _ = sim.load_model(args.dataset)
     common = dict(generator="w9", T=args.T, tau=args.tau, dataset=args.dataset, model=model, resid_rho=args.rho)
@@ -328,7 +402,8 @@ def synthetic(args):
 
 def serial_benchmark(args):
     import serial_robust as sr
-    rows = sr.run_serial_cells(args.datasets.split(","), args.scenarios.split(","), args.reps, args.bootstrap, args.jobs)
+    rows = sr.run_serial_cells(args.datasets.split(","), args.scenarios.split(","), args.reps, args.bootstrap, args.jobs,
+                                **({"method": "bt"} if args.method == "bt" else {}))
     for r in rows:
         print(f"{r['dataset']:9s} {r['scenario']:22s} reject={r['reject_pct']:5.1f}% (MC s.e. {r['mc_se_pts']:.1f}) n={r['reps']}")
 
@@ -337,8 +412,9 @@ def serial_empirical(args):
     import serial_robust as sr
     for name, d in sr.treasury8_samples().items():
         for r in (3, 4):
-            o = sr.empirical_test(d[sr.CMT8].to_numpy(float), r, boot=args.bootstrap, pmax=args.pmax)
-            print(f"{name} T={len(d)} r={r} AR order={o['p_ar']} stat={o['stat']:.5f} p={o['p']:.3f}")
+            o = sr.empirical_test(d[sr.CMT8].to_numpy(float), r, boot=args.bootstrap, pmax=args.pmax, method=args.method)
+            extra = f" asymptotic p={o['p_asy']:.4f}" if "p_asy" in o else ""
+            print(f"{name} T={len(d)} r={r} AR order={o['p_ar']} stat={o['stat']:.5f} p={o['p']:.3f}{extra}")
 
 
 def main():
@@ -353,9 +429,12 @@ def main():
     sb.add_argument("--reps", type=int, default=10)
     sb.add_argument("--bootstrap", type=int, default=199)
     sb.add_argument("--jobs", type=int, default=1)
+    sb.add_argument("--method", choices=["sieve", "bt"], default="sieve", help="sieve-AR GLS-J or BT-GLS J")
     se = sub.add_parser("serial-empirical", help="Sieve-AR GLS-J on the committed Treasury CMT panel")
     se.add_argument("--bootstrap", type=int, default=999)
     se.add_argument("--pmax", type=int, default=6)
+    se.add_argument("--method", choices=["sieve", "bt", "bt_wk13"], default="sieve",
+                    help="sieve-AR GLS-J, BT-GLS J (wk14 final) or the wk13 exploratory BT run")
     for q in (b, d):
         q.add_argument("--dataset", choices=["jkv", "treasury_cmt"], default="jkv")
         q.add_argument("--T", type=int, default=480)
@@ -371,7 +450,8 @@ def main():
     args = p.parse_args()
     if args.command == "figures":
         for fn in [figure_yields, figure_design, figure_fullsample, figure_bandwidth, figure_ar, figure_dating,
-                   figure_persistence, figure_suwang_dgp, figure_new_size, figure_new_power, figure_empirical]: fn()
+                   figure_persistence, figure_suwang_dgp, figure_new_size, figure_new_power, figure_empirical,
+                   figure_bt_size, figure_bt_power, figure_bt_empirical]: fn()
     elif args.command == "serial-benchmark":
         if args.reps < 1 or args.bootstrap < 1 or args.jobs < 1:
             p.error("Require positive reps/bootstrap/jobs")
