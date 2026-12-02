@@ -24,12 +24,26 @@ Simulation summaries are in [serial_robust_tables.md](serial_robust_tables.md) (
 | AR(1) bootstrap of the original statistic | Size 1–4.5%, but power against a half-strength loading shift with AR(0.6) errors only 7.5% / 23% | Fixes size by losing most power. |
 | Conditional shape test (stable first 120 months) | Size 4–6%, power 58–90%; rejects 93–99% when only noise volatility rises 1.5× | A factor and an error common component are not separable without assumptions on the noise. |
 | **Sieve-AR GLS-J** (AIC AR filter, local vs fixed loadings on filtered data, wild sieve bootstrap, h = 2h₀) | Size 0.8–7.6% in 27 of 32 null cells (AR up to 0.9, AR(2), ARMA(1,1), measurement noise, cross-maturity correlation changes, proportional volatility change); power 20.8% / 44.4% (half strength, AR(0.6)), 62.8% / 94.8% (full strength) | Keeps the Su–Wang null and comparison, holds size with persistent errors and has more power than an AR bootstrap. |
-| Uneven volatility change across maturities | New-test size 14–15% (JKV), 8–10% (Treasury) | Open limit; stated as an assumption (stable relative error volatility within a window). |
-| Real data, exploratory, B = 999 | 1990–2009: r = 3 rejected (p = 0.026 JKV, 0.005 Treasury); r = 4 not rejected (0.196, 0.350) | Part of the three-factor "loading change" may be a missing fourth factor. Not pre-registered; 2010–2026 not interpreted (zero lower bound). |
+| Uneven volatility change across maturities | Sieve-AR GLS-J size 14–15% (JKV), 8–10% (Treasury) | Fixed for JKV by the BT factor step (below). |
+| Real data, exploratory, B = 999 (week 12) | 1990–2009: r = 3 rejected (p = 0.026 JKV, 0.005 Treasury); r = 4 not rejected (0.196, 0.350) | **Superseded** by the BT-GLS J results below: the 1990–2009 rejection is not robust. |
+
+## BT-GLS J, the final test (weeks 13–14)
+
+Tables in [serial_robust_tables.md](serial_robust_tables.md) (Table T); write-up in `time-varying-treasury-factors/wk14/BT_GLS_SUWANG_FINAL_ZH.md`.
+
+| Exercise | Result | Interpretation |
+| --- | --- | --- |
+| BT loading step (quasi-differencing), AR(0.6) errors, no change | Size 100% → 3.0% (JKV), 100% → 4.0% (Treasury) | Removes the false rejections caused by persistent errors. |
+| BT factor step (WLS factors), volatility rising unevenly across maturities | JKV size 26–30% (PC factors) → 5–8.5%; Treasury about 15% either way | Removes the rotation of the factor space by noisy maturities when N = 17; N = 8 needs leave-one-out factors (15% → 0%, power −15 to −20 points). |
+| Bootstrap repeats the data's demeaning and standardisation | Old bootstrap null shifted +0.75 s.d.; size 0–3% before the fix | All earlier bootstrap tests were conservative; fixed. |
+| Final size, 28 null cells (200 panels) | 18 cells within 2–7.5%; 8.5–16.5% under ARMA / measurement-error noise, JKV rank 4 iid, Treasury uneven volatility | p < 0.01 is used as the robust-rejection rule (worst 1%-level size 3.5% / 5.5%). |
+| Power, loading shift with AR(0.6) errors | 0.5 strength: 41% / 63% (week 12: 21% / 44%); full strength 80% / 99% | 10–30 points more raw power; at equal size, BT factors match or beat PC factors. |
+| Real data, standardised, B = 499 | r = 3 robustly rejected over 1970–2009, 1982–2007, 2010–2026; 1990–2009 JKV p = 0.13, Treasury 0.032 (leave-one-out 0.056) | Loadings shift across regimes, not robustly within the Great Moderation. Not pre-registered. |
+| Theory sketch | J → N(0,1) needs Nh → ∞; our Nh ≈ 3–6 | Explains why N(0,1) over-rejects and inference uses the bootstrap; two proof steps missing. |
 
 ## Scope
 
 - The project asks whether time-invariant factor loadings adequately describe Treasury yield curves. The primary method is the Su–Wang full-sample stability test; dating a change is secondary.
 - The Su–Wang paper's power designs keep the factor count fixed and vary loadings. Our yield-curve calibration turns on a fourth factor after a known month. Rejection rates under these different alternatives are not directly comparable.
-- JKV three-factor residuals have median lag-one autocorrelation around 0.63. The AR(1) simulations isolate one possible source of missized tests; they do **not** establish that empirical rejections are false. The sieve-AR GLS-J test is the current answer to this problem in simulations; it has no asymptotic theory yet.
+- JKV three-factor residuals have median lag-one autocorrelation around 0.63. The AR(1) simulations isolate one possible source of missized tests; they do **not** establish that empirical rejections are false. BT-GLS J is the current answer to this problem; its theory is a sketch with two missing steps.
 - Raw CRSP / Fama–Bliss yields are not redistributed. The small `calibration/` files contain only fitted parameters needed for synthetic simulations.

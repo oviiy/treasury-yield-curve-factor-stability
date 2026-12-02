@@ -19,4 +19,4 @@ All fourteen figures are rebuilt with `python code/run.py figures`. Monte Carlo 
 | [13 BT-GLS J power](13_bt_power.png) | Raw power by loading-shift strength; the final method gains 10–30 points, mostly from the corrected calibration. | `results/serial/bt_gls_wk14_rejections.csv`, `bt_gls_wk14_size_adjusted_power.csv` |
 | [14 BT-GLS J real data](14_bt_empirical.png) | Final p-values (log scale) by sample, rank and lag rule; p < 0.01 shaded as robust rejection. Robust across the Volcker years and after 2010, not within 1990–2009. | `results/serial/empirical_bt_wk14.csv` |
 
-The dating and AR(1) figures (05, 06) are diagnostic. Figures 07–10 are simulation evidence for the serial-correlation-robust test, which has no asymptotic theory yet; figure 11 is exploratory and was not pre-registered.
+The dating and AR(1) figures (05, 06) are diagnostic. Figures 07–10 are simulation evidence for the week-12 sieve-AR GLS-J test; figure 11 is its exploratory real-data read, superseded by figure 14. Figures 12–14 cover the final BT-GLS J test, whose theory is a sketch with two missing steps; its real-data results were not pre-registered.
